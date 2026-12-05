@@ -1,0 +1,6 @@
+import { useEffect,useState } from 'react'; import { enrollmentApi,courseApi,errorMessage } from '../api/client'; import { useAuth } from '../context/AuthContext';
+export default function MyEnrollments(){
+ const {user}=useAuth();const [rows,setRows]=useState([]);const [courses,setCourses]=useState({});const [error,setError]=useState('');
+ useEffect(()=>{if(!user)return;enrollmentApi.get(`/enrollments/student/${user.id}`).then(async r=>{setRows(r.data);const ids=[...new Set(r.data.map(x=>x.courseId))];const pairs=await Promise.all(ids.map(id=>courseApi.get(`/courses/${id}`).then(v=>[id,v.data]).catch(()=>[id,null])));setCourses(Object.fromEntries(pairs));}).catch(e=>setError(errorMessage(e)));},[user]);
+ return <main className="container section"><div className="eyebrow">YOUR LEARNING</div><h1>My enrollments</h1><p className="muted">Track the courses you have joined.</p>{error&&<div className="alert error">{error}</div>}{rows.length?<div className="table-wrap"><table><thead><tr><th>Course</th><th>Enrolled on</th><th>Status</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{courses[r.courseId]?.title||`Course #${r.courseId}`}</td><td>{r.enrollmentDate}</td><td><span className="status">{r.status}</span></td></tr>)}</tbody></table></div>:!error&&<div className="empty">You haven't enrolled in any courses yet.</div>}</main>;
+}
